@@ -1,0 +1,44 @@
+﻿# ==========================================
+# Python generated files
+# ==========================================
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# ==========================================
+# Environment variables and credentials
+# ==========================================
+.env
+.env.*
+!.env.example
+pgpass.conf
+.pgpass
+
+# ==========================================
+# Raw IMDb dataset and downloaded archives
+# ==========================================
+datasets/job/raw/
+
+# ==========================================
+# Generated PostgreSQL benchmark artifacts
+# ==========================================
+results/baseline_automated/json/
+results/baseline_automated/logs/
+
+# ==========================================
+# Empty Python placeholders - not implemented
+# ==========================================
+/scripts/collect_baseline.py
+/scripts/load_imdb.py
+/scripts/run_job.py
+
+# ==========================================
+# Editor and operating-system files
+# ==========================================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,4 @@
+﻿"QueryID","MeasuredRuns","MeanExecutionTimeMs","MedianExecutionTimeMs","StdDevExecutionTimeMs","MinExecutionTimeMs","MaxExecutionTimeMs","MeanPlanningTimeMs","EstimatedTotalCost","PlanNodeCount","DistinctPlanStructures","PlanConsistent"
+"10a","5","3321","2924.606","634.282","2883.444","4322.377","6.511","221544.4","15","1","True"
+"10b","5","8134.13","8619.657","1244.159","5931.765","8920.066","5.774","256018.19","19","1","True"
+"10c","5","9200.47","9292.572","288.03","8865.443","9551.261","5.425","1080655.64","22","1","True"
