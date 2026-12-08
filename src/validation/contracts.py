@@ -6,7 +6,7 @@ ValidationStatus = Literal[
     "passed",
     "failed",
     "not_applicable",
-    "inconclusive"
+    "inconclusive",
     "error"
 ]
 
