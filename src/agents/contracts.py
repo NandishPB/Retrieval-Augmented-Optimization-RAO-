@@ -88,3 +88,20 @@ class AgentResult(TypedDict):
     risks: list[str]
     assumptions: list[str]
     requires_validation: bool
+
+class SupervisorResult(TypedDict):
+    status: Literal[
+        "success",
+        "partial_success",
+        "no_recommendations",
+        "error"
+    ]
+    analysis_summary: str
+    agent_results: list[AgentResult]
+    findings: list[Finding]
+    recommendations: list[Recommendation]
+    evidence: list[EvidenceItem]
+    conflicts: list[str]
+    risks: list[str]
+    assumptions: list[str]
+    requires_validation: bool
