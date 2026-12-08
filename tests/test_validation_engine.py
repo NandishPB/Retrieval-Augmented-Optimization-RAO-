@@ -185,19 +185,50 @@ class TestValidationEngine(unittest.TestCase):
         mock_performance.assert_called_once()
 
     def test_failed_validation_rejects_recommendation(self):
-        checks = [
-            make_check("passed"),
-            make_check("failed"),
-            make_check("passed"),
-            make_check("passed"),
-        ]
+        checks = {
+            "sql": make_check("passed"),
+            "semantic": make_check("failed"),
+            "plan": make_check("passed"),
+            "performance": make_check("passed"),
+        }
+
+        applicability = {
+            "sql": True,
+            "semantic": True,
+            "plan": True,
+            "performance": True,
+        }
 
         status = _determine_overall_status(
             checks,
+            applicability,
             has_candidate_change=True,
         )
 
         self.assertEqual(status, "rejected")
+
+    def test_not_applicable_check_does_not_block_validation(self):
+        checks = {
+            "sql": make_check("passed"),
+            "semantic": make_check("not_applicable"),
+            "plan": make_check("passed"),
+            "performance": make_check("passed"),
+        }
+
+        applicability = {
+            "sql": True,
+            "semantic": False,
+            "plan": True,
+            "performance": True,
+        }
+
+        status = _determine_overall_status(
+            checks,
+            applicability,
+            has_candidate_change=True,
+        )
+
+        self.assertEqual(status, "validated")
 
     def test_missing_rewritten_sql_is_not_executable(self):
         recommendation = {

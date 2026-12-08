@@ -1,6 +1,6 @@
 
 import unittest
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 from src.orchestration.orchestrator import orchestrate_query
 
@@ -93,9 +93,10 @@ class TestOrchestrator(unittest.TestCase):
         mock_native_execution.assert_not_called()
 
     # -----------------------------------------------------
-    # Path 3: Specialist agents and supervisor
+    # Path 3: Specialist agents, supervisor, and feedback
     # -----------------------------------------------------
 
+    @patch("src.orchestration.orchestrator.run_feedback_pipeline")
     @patch("src.orchestration.orchestrator.run_supervisor")
     @patch("src.orchestration.orchestrator.run_cost_analysis_agent")
     @patch("src.orchestration.orchestrator.run_index_recommendation_agent")
@@ -113,10 +114,14 @@ class TestOrchestrator(unittest.TestCase):
         mock_rewrite_agent,
         mock_index_agent,
         mock_cost_agent,
-        mock_supervisor
+        mock_supervisor,
+        mock_feedback_pipeline
     ):
 
-        query = "SELECT * FROM title JOIN movie_info ON title.id = movie_info.movie_id;"
+        query = (
+            "SELECT * FROM title "
+            "JOIN movie_info ON title.id = movie_info.movie_id;"
+        )
 
         query_features = {
             "query_type": "SELECT",
@@ -178,20 +183,32 @@ class TestOrchestrator(unittest.TestCase):
             "findings": [],
             "recommendations": [],
             "evidence": [],
-            "agent_results": [join_result, cost_result]
+            "agent_results": [
+                join_result,
+                cost_result
+            ]
         }
 
         mock_supervisor.return_value = supervisor_result
 
+        feedback_result = {
+            "status": "recommendations_persisted",
+            "recommendations": []
+        }
+
+        mock_feedback_pipeline.return_value = feedback_result
+
         with patch.dict(
             "src.orchestration.orchestrator.AGENT_FUNCTIONS",
             {
-            "join_order_agent": mock_join_agent,
-            "cost_analysis_agent": mock_cost_agent
+                "join_order_agent": mock_join_agent,
+                "cost_analysis_agent": mock_cost_agent
             }
         ):
+
             result = orchestrate_query(query)
 
+        # Verify orchestration result.
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["selected_path"], 3)
 
@@ -205,17 +222,32 @@ class TestOrchestrator(unittest.TestCase):
             supervisor_result
         )
 
+        self.assertEqual(
+            result["feedback_result"],
+            feedback_result
+        )
+
+        # Verify selected agents were executed.
         mock_join_agent.assert_called_once()
         mock_cost_agent.assert_called_once()
 
+        # Verify unselected agents were not executed.
         mock_rewrite_agent.assert_not_called()
         mock_index_agent.assert_not_called()
 
+        # Verify supervisor received both agent results.
         mock_supervisor.assert_called_once_with(
             [join_result, cost_result]
         )
 
-        # Verify that routing was performed only once.
+        # Verify feedback pipeline received the supervisor output.
+        mock_feedback_pipeline.assert_called_once_with(
+            context=ANY,
+            supervisor_result=supervisor_result,
+            original_query=query
+        )
+
+        # Verify routing was performed only once.
         mock_router.assert_called_once_with(query)
 
     # -----------------------------------------------------
@@ -234,7 +266,10 @@ class TestOrchestrator(unittest.TestCase):
         result = orchestrate_query("SELECT 1;")
 
         self.assertEqual(result["status"], "error")
-        self.assertIn("Unsupported routing path", result["error"])
+        self.assertIn(
+            "Unsupported routing path",
+            result["error"]
+        )
 
     @patch("src.orchestration.orchestrator.route_query")
     def test_routing_exception(self, mock_router):
@@ -246,7 +281,10 @@ class TestOrchestrator(unittest.TestCase):
         result = orchestrate_query("SELECT 1;")
 
         self.assertEqual(result["status"], "error")
-        self.assertIn("Router execution failed", result["error"])
+        self.assertIn(
+            "Router execution failed",
+            result["error"]
+        )
 
 
 if __name__ == "__main__":

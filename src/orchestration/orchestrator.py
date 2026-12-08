@@ -19,6 +19,8 @@ from src.router.rule_based_router import route_query
 
 from src.orchestration.contracts import OrchestrationResult
 
+from src.feedback.feedback_pipeline import run_feedback_pipeline
+
 
 # ---------------------------------------------------------
 # Specialist agent dispatch
@@ -134,7 +136,7 @@ def orchestrate_query(query: str) -> OrchestrationResult:
 
     Path 1: Native PostgreSQL execution.
     Path 2: Historical recommendation retrieval.
-    Path 3: Specialist agents and supervisor.
+    Path 3: Specialist agents, supervisor, and feedback persistence.
     """
 
     try:
@@ -199,10 +201,21 @@ def orchestrate_query(query: str) -> OrchestrationResult:
 
             supervisor_result = run_supervisor(agent_results)
 
+            # -------------------------------------------------
+            # Stage 4: Feedback persistence
+            # -------------------------------------------------
+
+            feedback_result = run_feedback_pipeline(
+                context=context,
+                supervisor_result=supervisor_result,
+                original_query=query
+            )
+
             return {
                 **base_result,
                 "agent_selection": agent_selection,
-                "supervisor_result": supervisor_result
+                "supervisor_result": supervisor_result,
+                "feedback_result": feedback_result
             }
 
         raise ValueError(

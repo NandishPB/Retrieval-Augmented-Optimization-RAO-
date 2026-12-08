@@ -62,17 +62,33 @@ def _get_candidate_sql(
 
 
 def _determine_overall_status(
-    checks: list[ValidationCheck],
+    checks: dict[str, ValidationCheck],
+    applicability: dict[str, bool],
     has_candidate_change: bool,
 ) -> str:
 
     if not has_candidate_change:
         return "not_executable"
 
-    if any(check["status"] == "failed" for check in checks):
+    applicable_checks = [
+        checks[name]
+        for name, is_applicable in applicability.items()
+        if is_applicable
+    ]
+
+    if not applicable_checks:
+        return "not_executable"
+
+    if any(
+        check["status"] == "failed"
+        for check in applicable_checks
+    ):
         return "rejected"
 
-    if all(check["status"] == "passed" for check in checks):
+    if all(
+        check["status"] == "passed"
+        for check in applicable_checks
+    ):
         return "validated"
 
     return "inconclusive"
@@ -225,8 +241,14 @@ def validate_recommendation(
     ]
 
     overall_status = _determine_overall_status(
-        checks,
-        has_candidate_change,
+    {
+        "sql": sql_check,
+        "semantic": semantic_check,
+        "plan": plan_check,
+        "performance": performance_check,
+    },
+    applicability,
+    has_candidate_change,
     )
 
     if overall_status == "validated":
@@ -267,12 +289,15 @@ def validate_recommendation(
 def persist_validation_result(
     recommendation_id: int,
     result: ValidationResult,
+    experiment_id: int | None = None,
 ) -> int:
     """
     Store a validation result for an existing recommendation.
 
+    Optionally associates the validation result with an
+    optimization experiment through validation_details.
+
     Returns the generated validation_id.
-    Does not create or modify recommendations.
     """
 
     def database_value(check: ValidationCheck) -> bool | None:
@@ -291,7 +316,10 @@ def persist_validation_result(
         "performance_validation": result["performance_validation"],
         "overall_status": result["overall_status"],
         "validation_summary": result["validation_summary"],
-        "additional_details": result["validation_details"],
+        "additional_details": {
+            **result["validation_details"],
+            "experiment_id": experiment_id,
+        },
     }
 
     with get_connection() as connection:
